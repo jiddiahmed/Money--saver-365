@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16834a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>365 Days Money Saver</title>
+<style>
+:root{--green:#16834a;--bg:#f3f7f4;--text:#17231b}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:var(--text)}
+main{max-width:680px;margin:auto}
+.hero{background:white;padding:20px;border-radius:18px;box-shadow:0 3px 16px #0000000d}
+h1{font-size:1.35rem;margin:0 0 8px}
+.amount{font-size:2rem;font-weight:800;color:var(--green);margin:9px 0}
+.muted{font-size:.9rem;color:#68756c}
+.progress{height:9px;background:#e3e9e4;border-radius:20px;overflow:hidden;margin:14px 0 8px}
+#bar{height:100%;width:0;background:var(--green)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:650}
+button.secondary{background:#e3e9e4;color:#26362a}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{min-height:47px;border:1px solid #d7dfd8;border-radius:9px;background:white;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;padding:3px 0;cursor:pointer}
+.day .num{font-size:.82rem;font-weight:700}.day .tk{font-size:.65rem;color:#68756c}
+.day.checked{background:var(--green);border-color:var(--green);color:white}.day.checked .tk{color:#e5f6eb}
+.hint{font-size:.82rem;color:#68756c;margin:14px 0}
+#install{display:none}
+@media(max-width:360px){body{padding:9px}.grid{gap:4px}.day{min-height:42px}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<h1>💰 365 Days Money Saver</h1>
+<div class="muted">প্রতিদিন দিনের নম্বর অনুযায়ী টাকা জমাও</div>
+<div class="amount" id="saved">৳0</div>
+<div class="muted"><span id="count">0</span>/365 দিন সম্পন্ন · মোট টার্গেট ৳66,795</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="muted" id="percent">0% সম্পন্ন</div>
+</section>
+<div class="controls">
+<button id="install">📲 Home Screen-এ Install</button>
+<button class="secondary" id="reset">সব রিসেট</button>
+</div>
+<div class="grid" id="grid"></div>
+<p class="hint">বক্সে ট্যাপ করলে ✔️ হবে। অগ্রগতি এই ডিভাইসে সেভ থাকবে।</p>
+</main>
+<script>
+const KEY="money-saver-365-pwa";
+let checked=[];
+try{checked=JSON.parse(localStorage.getItem(KEY))||Array(365).fill(false)}catch(e){checked=Array(365).fill(false)}
+if(checked.length!==365)checked=Array(365).fill(false);
+const grid=document.getElementById("grid");
+function update(){
+const count=checked.filter(Boolean).length;
+const total=checked.reduce((sum,v,i)=>sum+(v?i+1:0),0);
+document.getElementById("saved").textContent="৳"+total.toLocaleString("en-BD");
+document.getElementById("count").textContent=count;
+document.getElementById("bar").style.width=(count/365*100)+"%";
+document.getElementById("percent").textContent=(count/365*100).toFixed(1)+"% সম্পন্ন";
+try{localStorage.setItem(KEY,JSON.stringify(checked))}catch(e){}
+}
+for(let i=1;i<=365;i++){
+const cell=document.createElement("button");cell.type="button";cell.className="day"+(checked[i-1]?" checked":"");
+cell.innerHTML=`<span class="num">${checked[i-1]?"✓":i}</span><span class="tk">৳${i}</span>`;
+cell.addEventListener("click",()=>{checked[i-1]=!checked[i-1];cell.classList.toggle("checked",checked[i-1]);cell.querySelector(".num").textContent=checked[i-1]?"✓":i;update()});
+grid.appendChild(cell);
+}
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("সব চেক মার্ক মুছে ফেলবে?")){checked=Array(365).fill(false);document.querySelectorAll(".day").forEach((c,i)=>{c.classList.remove("checked");c.querySelector(".num").textContent=i+1});update()}});
+let promptInstall;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptInstall=e;document.getElementById("install").style.display="inline-block"});
+document.getElementById("install").addEventListener("click",async()=>{if(promptInstall){promptInstall.prompt();await promptInstall.userChoice;promptInstall=null}else alert("Chrome-এর মেনু (⋮) খুলে Add to Home screen বা Install app চাপুন।")});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+update();
+</script>
+</body>
+</html>
